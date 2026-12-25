@@ -33,12 +33,14 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL || 'https://api.openai.com/v1' }}
           VLM_MODEL: ${{ inputs.model || 'gpt-4o-mini' }}
+          # Issue text is untrusted: pass it as a variable, never inside the script.
+          PDF_URL: ${{ inputs.pdf_url }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
         run: |
-          PDF_URL="${{ inputs.pdf_url }}"
           if [ -z "$PDF_URL" ]; then
-            PDF_URL=$(echo "${{ github.event.issue.title }}" | sed 's/^FIX:[ ]*//')
+            PDF_URL=$(printf '%s\n' "$ISSUE_TITLE" | sed 's/^FIX:[ ]*//')
           fi
-          curl -sSL "$PDF_URL" -o input.pdf
+          curl -sSL --proto '=http,https' --url "$PDF_URL" -o input.pdf
           python scripts/generate_alt.py --pdf input.pdf --out alt-texts.json
       - name: Comment results
         uses: actions/github-script@v7
